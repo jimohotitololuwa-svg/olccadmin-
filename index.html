@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | OLCC/TTLC Survey Responses</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0A1435;--navy2:#16286B;--gold:#E8C50B;--gold-d:#B8960B;--bg:#F3F4F9;--ink:#1B2240;--mut:#5C6385;--line:#DDE0EE}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Poppins',system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));border-bottom:5px solid var(--gold);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header img{height:46px;background:#fff;border-radius:9px;padding:5px 10px}
+header span{color:var(--gold);font-weight:600}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+#login{max-width:380px;margin:60px auto;text-align:center;border-top:6px solid var(--gold)}
+input,button{font:inherit}
+input[type=password],input[type=search]{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;margin:8px 0}
+button{padding:10px 18px;border:0;border-radius:10px;background:var(--gold);color:var(--navy);font-weight:700;cursor:pointer}
+button.alt{background:var(--navy);color:var(--gold)}
+#app{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--navy);color:#fff;border-radius:12px;padding:14px;border-left:5px solid var(--gold)}
+.stat b{display:block;font-size:1.6rem;color:var(--gold)}.stat small{opacity:.85}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th{background:var(--navy);color:var(--gold);text-align:left;padding:9px 10px}
+td{padding:9px 10px;border-bottom:1px solid var(--line)}
+tr.r:hover{background:#FFF9D6;cursor:pointer}
+.sc{overflow-x:auto}
+.bars td:first-child{width:46%}
+.bw{height:10px;background:var(--line);border-radius:8px;overflow:hidden;margin:3px 0}
+.bw i{display:block;height:100%}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tools input{flex:1;min-width:200px;margin:0}
+#modal{position:fixed;inset:0;background:rgba(10,20,53,.7);display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
+#modal .box{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:20px;border-top:6px solid var(--gold)}
+.kv{padding:8px 0;border-bottom:1px dashed var(--line)}.kv b{display:block;color:var(--navy);font-size:.82rem}
+#err{color:#C62828;min-height:20px}
+/* ---- responsive additions ---- */
+input[type=password],input[type=search]{font-size:16px}
+@media(max-width:700px){
+ header{justify-content:center;text-align:center;padding:12px}header img{height:40px}
+ .wrap{padding:10px}.card{padding:14px}#login{margin:30px auto}
+ .stats{grid-template-columns:1fr 1fr}.stat b{font-size:1.3rem}
+ .tools button{flex:1}
+ .sc thead{display:none}
+ .sc table,.sc tbody,.sc tr.r,.sc td{display:block;width:100%}
+ .sc tr.r{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:8px 12px}
+ .sc td{border:0;padding:3px 0}
+ .sc td::before{content:attr(data-l) ": ";font-weight:600;color:var(--navy)}
+ .bars,.bars tbody,.bars tr,.bars td{display:block;width:100%!important}
+ .bars tr{padding:8px 0;border-bottom:1px solid var(--line)}.bars td{border:0;padding:2px 0}
+ #modal .box{padding:16px}
+}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Oropo"><span>Survey Admin</span></header>
+<div class="wrap">
+<div class="card" id="login"><h3 style="color:var(--navy)">Admin Login</h3><input type="password" id="pw" placeholder="Enter password"><div id="err"></div><button id="lb">View Responses</button></div>
+
+<div id="app">
+<div class="card"><div class="stats" id="stats"></div></div>
+<div class="card"><h3 style="margin-top:0;color:var(--navy)">Average competence: Before vs Now</h3><table class="bars" id="gain"></table></div>
+<div class="card">
+<div class="tools"><input type="search" id="q" placeholder="Search name, state, cohort, comments…"><button class="alt" id="rf">Refresh</button><button id="csv">Download CSV</button></div>
+<div class="sc"><table><thead><tr><th>Date</th><th>Name</th><th>State</th><th>Cohort</th><th>Overall</th><th>Recommend</th><th>Alumni</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p id="cnt" style="color:var(--mut);font-size:.85rem"></p></div>
+</div></div>
+<div id="modal"><div class="box"><div id="mb"></div><button class="alt" onclick="document.getElementById('modal').style.display='none'" style="margin-top:14px">Close</button></div></div>
+
+<script>
+// ====== SAME APPS SCRIPT WEB APP URL AS index.html ======
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyilxL8_Lz2mTIX8LXpwOCGUD4XkyZF5ocwW8pLomqdbsUKEEI1MJIh5AIa0sHjCb0l/exec";
+const COMP=["Self-leadership and personal wellbeing","Leadership and influencing others","Effective communication","Recognising and avoiding leadership pitfalls","Flexible classroom management","Understanding and using AI in education"];
+const MODS=["Self-Leadership and Mental Wellbeing","Leading Watchers/Leadership cycle","Double-Edged Leadership / Leadership Styles","Leading with Your Words / Communication","Leadership Pits / Abuse of Power","Flexible Classroom – AI in Education","Picture/Video Talk","Group discussions/Breakout/Role Play"];
+const LABEL={Timestamp:"Submitted",name:"Name",state:"State of residence",cohort:"Cohort(s)",mostValuable:"Most valuable module/lesson",applied:"Applied learning?",doneDifferently:"Done differently",challenge:"Greatest challenge(s)",shared:"Shared with educators?",overall:"Overall rating (1-5)",improve:"Improve",topics:"Additional topics",recommend:"Recommend?",alumni:"Join alumni network?"};
+COMP.forEach((c,i)=>{LABEL["before"+(i+1)]="Before: "+c;LABEL["now"+(i+1)]="Now: "+c});
+MODS.forEach((m,i)=>LABEL["mod"+(i+1)]="Module: "+m);
+let PW="",DATA=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const nums=k=>DATA.map(r=>parseFloat(r[k])).filter(n=>!isNaN(n));
+
+async function load(){
+  $("#err").textContent="";
+  if(SCRIPT_URL.indexOf("PASTE_")===0){$("#err").textContent="SCRIPT_URL in admin.html has not been set. Paste your Apps Script Web App URL (ends with /exec).";return;}
+  try{
+    const r=await fetch(SCRIPT_URL+"?action=list&key="+encodeURIComponent(PW));
+    const j=await r.json(); if(!j.ok) throw new Error(j.error);
+    DATA=j.rows; $("#login").style.display="none"; $("#app").style.display="block"; render();
+  }catch(e){
+    $("#err").textContent=
+      e.message==="Wrong password" ? "Wrong password." :
+      e instanceof SyntaxError ? "The script returned a web page, not data. Redeploy the Web app with 'Who has access: Anyone' (New version) and use the /exec URL." :
+      e instanceof TypeError ? "Could not reach the script. Check the URL ends with /exec, access is set to Anyone, and you are online." :
+      "Script error: "+e.message;
+  }
+}
+$("#lb").onclick=()=>{PW=$("#pw").value;load()};
+$("#pw").onkeydown=e=>{if(e.key==="Enter")$("#lb").click()};
+$("#rf").onclick=load; $("#q").oninput=table;
+
+function render(){
+  const ov=nums("overall"), rec=DATA.filter(r=>/^(Definitely|Probably)\.$/.test(r.recommend)).length, al=DATA.filter(r=>r.alumni==="Yes.").length;
+  $("#stats").innerHTML=[["Responses",DATA.length],["Avg overall rating",ov.length?avg(ov).toFixed(2)+" / 5":"–"],["Would recommend",DATA.length?Math.round(rec/DATA.length*100)+"%":"–"],["Want alumni network",DATA.length?Math.round(al/DATA.length*100)+"%":"–"]].map(([a,b])=>`<div class="stat"><b>${b}</b><small>${a}</small></div>`).join("");
+  $("#gain").innerHTML=COMP.map((c,i)=>{const b=avg(nums("before"+(i+1))),n=avg(nums("now"+(i+1)));
+    return `<tr><td>${c}</td><td><div class="bw"><i style="width:${b/5*100}%;background:#9AA3C7"></i></div><div class="bw"><i style="width:${n/5*100}%;background:var(--gold-d)"></i></div></td><td style="white-space:nowrap">${b.toFixed(1)} → <b>${n.toFixed(1)}</b></td></tr>`}).join("")+`<tr><td colspan="3" style="font-size:.8rem;color:var(--mut)">Grey = before · Gold = now</td></tr>`;
+  table();
+}
+function table(){
+  const q=$("#q").value.toLowerCase();
+  const rows=DATA.filter(r=>!q||Object.values(r).join(" ").toLowerCase().includes(q));
+  $("#tb").innerHTML=rows.map(r=>`<tr class="r" data-i="${DATA.indexOf(r)}"><td data-l="Date">${esc(new Date(r.Timestamp).toLocaleDateString())}</td><td data-l="Name">${esc(r.name||"Anonymous")}</td><td data-l="State">${esc(r.state)}</td><td data-l="Cohort">${esc(r.cohort)}</td><td data-l="Overall">${esc(r.overall)}</td><td data-l="Recommend">${esc(r.recommend)}</td><td data-l="Alumni">${esc(r.alumni)}</td></tr>`).join("");
+  $("#cnt").textContent=rows.length+" of "+DATA.length+" responses";
+  document.querySelectorAll("tr.r").forEach(tr=>tr.onclick=()=>{const r=DATA[tr.dataset.i];
+    $("#mb").innerHTML="<h3 style='color:var(--navy);margin-top:0'>"+esc(r.name||"Anonymous")+"</h3>"+Object.keys(LABEL).map(k=>`<div class="kv"><b>${esc(LABEL[k])}</b>${k==="Timestamp"?esc(new Date(r[k]).toLocaleString()):esc(r[k])||"–"}</div>`).join("");
+    $("#modal").style.display="flex";});
+}
+$("#csv").onclick=()=>{
+  const keys=Object.keys(LABEL), q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  const csv=[keys.map(k=>q(LABEL[k])).join(",")].concat(DATA.map(r=>keys.map(k=>q(r[k])).join(","))).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="OLCC-TTLC-survey-responses.csv";a.click();
+};
+</script>
+</body>
+</html>
